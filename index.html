@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="工程水印相機">
+  <meta name="theme-color" content="#1e293b">
+  <title>工程現場水印相機</title>
+  <!-- 內嵌簡易 SVG 圖示，加入主畫面時顯示專屬 APP Icon -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%231e293b'/%3E%3Crect x='30' y='52' width='120' height='84' rx='14' fill='%2338bdf8'/%3E%3Ccircle cx='90' cy='94' r='24' fill='%230f172a'/%3E%3Ccircle cx='90' cy='94' r='12' fill='%23e0f2fe'/%3E%3Crect x='66' y='38' width='48' height='16' rx='6' fill='%2338bdf8'/%3E%3C/svg%3E">
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: #1e293b; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #334155; position: sticky; top: 0; z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; }
+    .btn-icon {
+      background: #334155; color: #e2e8f0; border: none; border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    }
+    main { flex: 1; padding: 16px; max-width: 540px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    label { font-size: 14px; font-weight: 600; color: #cbd5e1; }
+    .hint { font-size: 11px; color: #94a3b8; }
+    .clear-link { font-size: 12px; color: #38bdf8; background: none; border: none; padding: 0; cursor: pointer; }
+    input[type="text"], textarea {
+      width: 100%; background: #0f172a; border: 1px solid #475569; border-radius: 10px;
+      color: #fff; padding: 11px 12px; font-size: 16px; outline: none;
+    }
+    input[type="text"]:focus, textarea:focus { border-color: #38bdf8; }
+    textarea { resize: vertical; min-height: 64px; }
+
+    /* 開啟相機主按鈕 */
+    .cam-btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff; border: none; border-radius: 14px; padding: 16px;
+      font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+    }
+    .cam-btn:active { transform: scale(0.98); }
+    #cameraInput { display: none; }
+
+    /* 預覽與動作區 */
+    #resultSection { display: none; flex-direction: column; gap: 12px; }
+    .preview-wrap { background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #475569; }
+    .preview-wrap img { width: 100%; display: block; }
+    .status-bar { font-size: 13px; padding: 8px 12px; border-radius: 8px; background: #0f172a; color: #38bdf8; line-height: 1.5; }
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-sub {
+      padding: 12px; border-radius: 10px; border: none; font-size: 15px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-dl { background: #10b981; color: #fff; }
+    .btn-share { background: #06c755; color: #fff; } /* LINE 綠 */
+
+    /* 設定彈窗 */
+    #settingsModal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50;
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box { background: #1e293b; border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; border: 1px solid #475569; }
+    .modal-box h3 { margin: 0 0 8px 0; font-size: 16px; }
+    .modal-box p { font-size: 13px; color: #94a3b8; margin: 0 0 12px 0; line-height: 1.5; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📷 工程現場水印相機</h1>
+  <button class="btn-icon" onclick="openSettings()">⚙️ 雲端設定</button>
+</header>
+
+<main>
+  <!-- 文字框輸入區 -->
+  <div class="card">
+    <div class="field">
+      <div class="label-row">
+        <label for="fDate">日期</label>
+        <span class="hint">自動抓取當日（西元 年/月/日）</span>
+      </div>
+      <input type="text" id="fDate" placeholder="YYYY/MM/DD">
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label for="fContent">內容</label>
+        <button type="button" class="clear-link" onclick="clearField('fContent')">清空</button>
+      </div>
+      <textarea id="fContent" placeholder="手動輸入（未填入則成果保留欄位並留白）"></textarea>
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label for="fLocation">位置</label>
+        <button type="button" class="clear-link" onclick="clearField('fLocation')">清空</button>
+      </div>
+      <input type="text" id="fLocation" placeholder="手動輸入（未填入則成果不顯示此列）">
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label for="fInspector">檢查人</label>
+        <button type="button" class="clear-link" onclick="clearField('fInspector')">清空</button>
+      </div>
+      <input type="text" id="fInspector" placeholder="手動輸入（未填入則成果不顯示此列）">
+    </div>
+  </div>
+
+  <!-- 開啟相機鍵 -->
+  <label class="cam-btn" for="cameraInput">
+    <span>📸 開啟相機拍照</span>
+  </label>
+  <input type="file" id="cameraInput" accept="image/*" capture="environment">
+
+  <!-- 成果預覽與輸出區 -->
+  <div class="card" id="resultSection">
+    <div class="status-bar" id="statusText">處理中...</div>
+    <div class="preview-wrap">
+      <img id="previewImg" alt="水印成果預覽">
+    </div>
+    <div class="action-grid">
+      <button type="button" class="btn-sub btn-dl" onclick="manualDownload()">⬇️ 再次下載相簿</button>
+      <button type="button" class="btn-sub btn-share" onclick="shareToGroup()">📤 傳送至群組</button>
+    </div>
+  </div>
+</main>
+
+<!-- 雲端 GAS 設定視窗 -->
+<div id="settingsModal">
+  <div class="modal-box">
+    <h3>☁️ Google 雲端自動備份設定（選填）</h3>
+    <p>貼上您的 Google Apps Script 網頁應用程式網址（/exec）後，每次拍照除了自動下載手機，也會在背景自動上傳至雲端硬碟。</p>
+    <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+    <div class="modal-actions">
+      <button class="btn-icon" onclick="closeSettings()">取消</button>
+      <button class="btn-icon" style="background:#0284c7;color:#fff" onclick="saveSettings()">儲存設定</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="workCanvas" style="display:none;"></canvas>
+
+<script>
+  let lastBlob = null;
+  let lastFileName = '';
+
+  // 1. 初始化：抓取當日西元 年/月/日 並載入記憶欄位
+  function getTodayStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}/${m}/${d}`;
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('fDate').value = getTodayStr();
+    // 記憶常用欄位（位置、檢查人），方便連續拍照；若上次清空則維持空白
+    if (localStorage.getItem('wm_location')) {
+      document.getElementById('fLocation').value = localStorage.getItem('wm_location');
+    }
+    if (localStorage.getItem('wm_inspector')) {
+      document.getElementById('fInspector').value = localStorage.getItem('wm_inspector');
+    }
+  });
+
+  function clearField(id) {
+    document.getElementById(id).value = '';
+    if (id === 'fLocation') localStorage.removeItem('wm_location');
+    if (id === 'fInspector') localStorage.removeItem('wm_inspector');
+  }
+
+  // 2. 拍照後處理與左下角文字框繪製
+  document.getElementById('cameraInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const dateVal = document.getElementById('fDate').value.trim() || getTodayStr();
+    const contentVal = document.getElementById('fContent').value.trim();
+    const locationVal = document.getElementById('fLocation').value.trim();
+    const inspectorVal = document.getElementById('fInspector').value.trim();
+
+    // 儲存記憶欄位
+    localStorage.setItem('wm_location', locationVal);
+    localStorage.setItem('wm_inspector', inspectorVal);
+
+    const statusEl = document.getElementById('statusText');
+    const resultSec = document.getElementById('resultSection');
+    resultSec.style.display = 'flex';
+    statusEl.innerText = '⏳ 正在合成左下角文字框並下載...';
+
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const img = new Image();
+      img.onload = function() {
+        drawWatermarkedPhoto(img, { dateVal, contentVal, locationVal, inspectorVal });
+      };
+      img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+
+    // 清空 input 讓連續拍下一張也能正常觸發 change
+    e.target.value = '';
+  });
+
+  function drawWatermarkedPhoto(img, data) {
+    const canvas = document.getElementById('workCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // 限制最大邊長 2560px，兼顧高畫質與手機記憶體穩定度
+    const MAX_DIM = 2560;
+    let w = img.naturalWidth;
+    let h = img.naturalHeight;
+    if (w > MAX_DIM || h > MAX_DIM) {
+      if (w >= h) { h = Math.round(h * (MAX_DIM / w)); w = MAX_DIM; }
+      else { w = Math.round(w * (MAX_DIM / h)); h = MAX_DIM; }
+    }
+
+    canvas.width = w;
+    canvas.height = h;
+    ctx.drawImage(img, 0, 0, w, h);
+
+    // 依規格組合要顯示的文字行
+    const rawLines = [];
+    rawLines.push(`日期：${data.dateVal}`);
+    // 內容：未填入則於成果留空白（保留標題）
+    rawLines.push(data.contentVal ? `內容：${data.contentVal}` : `內容：`);
+    // 位置：未填入則於成果不顯示
+    if (data.locationVal) rawLines.push(`位置：${data.locationVal}`);
+    // 檢查人：未填入則於成果不顯示
+    if (data.inspectorVal) rawLines.push(`檢查人：${data.inspectorVal}`);
+
+    // 依照片短邊計算字級，確保直拍、橫拍大小一致清晰
+    const baseSize = Math.max(24, Math.round(Math.min(w, h) * 0.032));
+    ctx.font = `bold ${baseSize}px "Microsoft JhengHei", "PingFang TC", sans-serif`;
+
+    const padX = Math.round(baseSize * 0.65);
+    const padY = Math.round(baseSize * 0.55);
+    const lineHeight = Math.round(baseSize * 1.42);
+    const maxBoxWidth = Math.round(w * 0.78); // 文字框最寬不超過照片 78%
+
+    // 自動換行處理（避免內容過長超出畫面）
+    const wrappedLines = [];
+    rawLines.forEach(line => {
+      let current = '';
+      for (const ch of line) {
+        const test = current + ch;
+        if (ctx.measureText(test).width + padX * 2 > maxBoxWidth && current.length > 0) {
+          wrappedLines.push(current);
+          current = ch;
+        } else {
+          current = test;
+        }
+      }
+      wrappedLines.push(current);
+    });
+
+    // 計算文字框實際寬高
+    let textMaxW = 0;
+    wrappedLines.forEach(l => {
+      const lw = ctx.measureText(l).width;
+      if (lw > textMaxW) textMaxW = lw;
+    });
+    // 若內容留白，給予足夠的最小寬度讓白底框看起來端正
+    const minBoxW = Math.round(baseSize * 10);
+    const boxW = Math.max(minBoxW, Math.ceil(textMaxW + padX * 2));
+    const boxH = Math.ceil(wrappedLines.length * lineHeight + padY * 2 - (lineHeight - baseSize) * 0.4);
+
+    // 左下角座標定位
+    const margin = Math.round(Math.min(w, h) * 0.025);
+    const boxX = margin;
+    const boxY = h - margin - boxH;
+
+    // 繪製工程白底黑框文字牌
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+
+    ctx.lineWidth = Math.max(2, Math.round(baseSize * 0.08));
+    ctx.strokeStyle = '#0f172a';
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+    // 繪製文字
+    ctx.fillStyle = '#0f172a';
+    ctx.textBaseline = 'top';
+    wrappedLines.forEach((line, idx) => {
+      ctx.fillText(line, boxX + padX, boxY + padY + idx * lineHeight);
+    });
+    ctx.restore();
+
+    // 輸出 JPEG 並觸發自動下載 + 背景雲端上傳
+    const safeDate = data.dateVal.replace(/\//g, '');
+    const safeContent = data.contentVal ? '_' + data.contentVal.slice(0, 12).replace(/[\\/:*?"<>|]/g, '') : '';
+    const timeTag = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
+    lastFileName = `${safeDate}${safeContent}_${timeTag}.jpg`;
+
+    canvas.toBlob(async function(blob) {
+      lastBlob = blob;
+      const previewUrl = URL.createObjectURL(blob);
+      document.getElementById('previewImg').src = previewUrl;
+
+      // 動作 1：自動下載至手機
+      triggerDownload(previewUrl, lastFileName);
+
+      // 動作 2：若已設定 GAS 網址，背景自動上傳雲端
+      const gasUrl = (localStorage.getItem('wm_gas_url') || '').trim();
+      const statusEl = document.getElementById('statusText');
+      if (gasUrl) {
+        statusEl.innerText = '✅ 已自動下載至手機！☁️ 正在背景同步至 Google 雲端...';
+        const ok = await uploadToCloud(blob, lastFileName, data, gasUrl);
+        statusEl.innerText = ok
+          ? '✅ 已下載至手機，且已自動歸檔至 Google 雲端硬碟！'
+          : '✅ 已下載至手機（⚠️ 雲端同步失敗，請確認 GAS 網址）';
+      } else {
+        statusEl.innerText = '✅ 已自動下載至手機！（iPhone 若未進相簿，請點下方「傳送至群組」→ 儲存影像）';
+      }
+    }, 'image/jpeg', 0.92);
+  }
+
+  function triggerDownload(url, filename) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function manualDownload() {
+    if (!lastBlob) return;
+    const url = URL.createObjectURL(lastBlob);
+    triggerDownload(url, lastFileName);
+  }
+
+  // 3. 喚起手機原生分享（一鍵傳 LINE 群組或存 iOS 相簿）
+  async function shareToGroup() {
+    if (!lastBlob) return;
+    const file = new File([lastBlob], lastFileName, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: lastFileName
+        });
+      } catch (err) {
+        // 使用者取消分享不顯示錯誤
+      }
+    } else {
+      alert('此瀏覽器不支援直接喚起分享選單，請長按上方照片儲存後轉傳群組。');
+    }
+  }
+
+  // 4. 背景靜默上傳至 Google Apps Script
+  function uploadToCloud(blob, filename, meta, gasUrl) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = async function() {
+        const base64Data = reader.result.split(',')[1];
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              filename: filename,
+              mimeType: 'image/jpeg',
+              base64: base64Data,
+              date: meta.dateVal,
+              content: meta.contentVal,
+              location: meta.locationVal,
+              inspector: meta.inspectorVal
+            })
+          });
+          resolve(true);
+        } catch (e) {
+          resolve(false);
+        }
+      };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  // 設定彈窗控制
+  function openSettings() {
+    document.getElementById('gasUrlInput').value = localStorage.getItem('wm_gas_url') || '';
+    document.getElementById('settingsModal').style.display = 'flex';
+  }
+  function closeSettings() {
+    document.getElementById('settingsModal').style.display = 'none';
+  }
+  function saveSettings() {
+    const val = document.getElementById('gasUrlInput').value.trim();
+    localStorage.setItem('wm_gas_url', val);
+    closeSettings();
+    alert(val ? '已儲存雲端備份網址！' : '已清除雲端設定（僅本機下載）。');
+  }
+</script>
+</body>
+</html>
