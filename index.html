@@ -2,21 +2,21 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="工程水印相機">
   <meta name="theme-color" content="#1e293b">
-  <title>工程現場水印相機 v3.1</title>
+  <title>工程現場水印相機 v4.0</title>
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%231e293b'/%3E%3Crect x='30' y='52' width='120' height='84' rx='14' fill='%2338bdf8'/%3E%3Ccircle cx='90' cy='94' r='24' fill='%230f172a'/%3E%3Ccircle cx='90' cy='94' r='12' fill='%23e0f2fe'/%3E%3Crect x='66' y='38' width='48' height='16' rx='6' fill='%2338bdf8'/%3E%3C/svg%3E">
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100dvh; display: flex; flex-direction: column; }
     header { background: #1e293b; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; position: sticky; top: 0; z-index: 10; }
     header h1 { margin: 0; font-size: 17px; }
     .ver-tag { font-size: 11px; background: #0284c7; color: #fff; padding: 2px 6px; border-radius: 6px; margin-left: 4px; vertical-align: middle; }
     .btn-icon { background: #334155; color: #e2e8f0; border: none; border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
-    main { flex: 1; padding: 14px 16px 28px; max-width: 540px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    main { flex: 1; padding: 14px 16px 32px; max-width: 540px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
     .line-warn { display: none; background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fecaca; border-radius: 12px; padding: 11px 14px; font-size: 13px; line-height: 1.5; }
     .gps-notice { background: rgba(245, 158, 11, 0.16); border: 1px solid #f59e0b; color: #fde68a; border-radius: 12px; padding: 11px 14px; font-size: 13px; line-height: 1.5; display: flex; gap: 8px; }
     .card { background: #1e293b; border-radius: 14px; padding: 15px; border: 1px solid #334155; }
@@ -30,27 +30,67 @@
     input[type="text"], textarea { width: 100%; background: #0f172a; border: 1px solid #475569; border-radius: 10px; color: #fff; padding: 10px 12px; font-size: 16px; outline: none; }
     textarea { resize: vertical; min-height: 56px; }
     .gps-status { font-size: 12px; color: #38bdf8; margin-top: 4px; }
-    .cam-btn { display: flex; align-items: center; justify-content: center; width: 100%; background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border: none; border-radius: 14px; padding: 16px; font-size: 17px; font-weight: 700; cursor: pointer; }
+    .cam-btn { display: flex; align-items: center; justify-content: center; width: 100%; background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border: none; border-radius: 14px; padding: 16px; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4); }
     .fallback-wrap { text-align: center; }
     .fallback-link { font-size: 13px; color: #94a3b8; text-decoration: underline; cursor: pointer; }
     #cameraInput { display: none; }
-    #liveCameraOverlay { display: none; position: fixed; inset: 0; background: #000; z-index: 100; flex-direction: column; justify-content: space-between; }
-    .cam-top-bar { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; background: rgba(15, 23, 42, 0.85); color: #38bdf8; font-size: 13px; }
-    .btn-close-cam { background: #ef4444; color: #fff; border: none; border-radius: 8px; padding: 7px 14px; font-size: 14px; font-weight: 600; }
-    .viewfinder-stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 8px; }
-    .video-box { position: relative; max-width: 100%; max-height: 100%; display: inline-flex; background: #000; }
-    #liveVideo { display: block; max-width: 100%; max-height: calc(100vh - 150px); }
-    #liveWatermarkBox { position: absolute; left: 2.5%; bottom: 2.5%; max-width: 78%; background: rgba(255, 255, 255, 0.92); color: #0f172a; border: 2px solid #0f172a; padding: 6px 10px; font-size: 13px; font-weight: 700; line-height: 1.4; pointer-events: none; word-break: break-all; }
-    .cam-bottom-bar { padding: 14px 16px 24px; background: rgba(15, 23, 42, 0.9); display: flex; justify-content: center; }
-    .shutter-btn { width: 72px; height: 72px; border-radius: 50%; background: #fff; border: 5px solid #38bdf8; }
+
+    /* 全螢幕滿版相機取景器（支援直式與橫式自動滿屏） */
+    #liveCameraOverlay {
+      display: none; position: fixed; inset: 0; width: 100vw; height: 100dvh;
+      background: #000; z-index: 100; overflow: hidden;
+    }
+    #liveVideo {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    }
+    /* 左下角即時浮水印：字級與內距由 JS 依滿屏尺寸 1:1 精算 */
+    #liveWatermarkBox {
+      position: absolute; left: 2.5%; bottom: 2.5%; max-width: 78%;
+      background: rgba(255, 255, 255, 0.92); color: #0f172a;
+      border-style: solid; border-color: #0f172a;
+      font-weight: 700; line-height: 1.42;
+      pointer-events: none; word-break: break-all; z-index: 5;
+    }
+    .cam-top-bar {
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: max(12px, env(safe-area-inset-top)) 16px 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent);
+      color: #fff; font-size: 13px; z-index: 10; pointer-events: none;
+    }
+    .cam-top-bar span { text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+    .btn-close-cam {
+      pointer-events: auto; background: rgba(239, 68, 68, 0.9); color: #fff;
+      border: none; border-radius: 8px; padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    /* 直式時快門在下方置中；橫式時快門自動移到右側置中，完全不遮擋左下角浮水印 */
+    .cam-shutter-wrap {
+      position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); left: 0; right: 0;
+      display: flex; justify-content: center; align-items: center; z-index: 10; pointer-events: none;
+    }
+    @media (orientation: landscape) {
+      .cam-shutter-wrap {
+        top: 0; bottom: 0; left: auto; right: max(22px, env(safe-area-inset-right));
+        flex-direction: column;
+      }
+    }
+    .shutter-btn {
+      pointer-events: auto; width: 72px; height: 72px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.95); border: 5px solid #38bdf8;
+      cursor: pointer; box-shadow: 0 0 18px rgba(0, 0, 0, 0.6);
+    }
+    .shutter-btn:active { transform: scale(0.92); background: #bae6fd; }
+
+    /* 成果預覽與直接下載區 */
     #resultSection { display: none; flex-direction: column; gap: 12px; }
     .preview-wrap { background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #475569; }
     .preview-wrap img { width: 100%; display: block; }
-    .status-bar { font-size: 13px; padding: 8px 12px; border-radius: 8px; background: #0f172a; color: #38bdf8; line-height: 1.5; }
+    .status-bar { font-size: 13px; padding: 9px 12px; border-radius: 8px; background: #0f172a; color: #38bdf8; line-height: 1.5; }
     .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .btn-sub { padding: 12px; border-radius: 10px; border: none; font-size: 15px; font-weight: 600; color: #fff; }
-    .btn-dl { background: #10b981; }
-    .btn-share { background: #06c755; }
+    .btn-sub { padding: 14px 10px; border-radius: 12px; border: none; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer; }
+    .btn-dl { background: #10b981; box-shadow: 0 3px 10px rgba(16, 185, 129, 0.35); }
+    .btn-share { background: #06c755; box-shadow: 0 3px 10px rgba(6, 199, 85, 0.35); }
+
     #settingsModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
     .modal-box { background: #1e293b; border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; border: 1px solid #475569; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
@@ -58,7 +98,7 @@
 </head>
 <body>
 <header>
-  <h1>📷 工程現場水印相機 <span class="ver-tag">v3.1</span></h1>
+  <h1>📷 工程現場水印相機 <span class="ver-tag">v4.0</span></h1>
   <button class="btn-icon" onclick="openSettings()">⚙️ 雲端設定</button>
 </header>
 <main>
@@ -96,33 +136,34 @@
       <input type="text" id="fInspector" placeholder="手動輸入（未填入則成果不顯示此列）">
     </div>
   </div>
-  <button type="button" class="cam-btn" onclick="openLiveCamera()">📸 開啟即時相機（畫面內嵌浮水印）</button>
+  <button type="button" class="cam-btn" onclick="openLiveCamera()">📸 開啟全螢幕相機（即時對位浮水印）</button>
   <div class="fallback-wrap">
     <label class="fallback-link" for="cameraInput">若即時鏡頭無法開啟，點此改用手機原生相機拍照</label>
     <input type="file" id="cameraInput" accept="image/*" capture="environment">
   </div>
   <div class="card" id="resultSection">
     <div class="status-bar" id="statusText">處理中...</div>
-    <div class="preview-wrap"><img id="previewImg" alt="水印成果預覽"></div>
     <div class="action-grid">
-      <button type="button" class="btn-sub btn-dl" onclick="manualDownload()">⬇️ 再次下載相簿</button>
+      <button type="button" class="btn-sub btn-dl" onclick="saveToAlbum()">⬇️ 儲存至手機相簿</button>
       <button type="button" class="btn-sub btn-share" onclick="shareToGroup()">📤 傳送至群組</button>
     </div>
+    <div class="preview-wrap"><img id="previewImg" alt="水印成果預覽"></div>
   </div>
 </main>
+
+<!-- 滿版全螢幕相機取景層 -->
 <div id="liveCameraOverlay">
   <div class="cam-top-bar">
-    <span>🎯 請對準目標並確認左下角浮水印位置</span>
+    <span>🎯 滿屏取景：左下角為實際浮水印位置</span>
     <button type="button" class="btn-close-cam" onclick="closeLiveCamera()">✕ 關閉</button>
   </div>
-  <div class="viewfinder-stage">
-    <div class="video-box">
-      <video id="liveVideo" autoplay playsinline muted></video>
-      <div id="liveWatermarkBox"></div>
-    </div>
+  <video id="liveVideo" autoplay playsinline muted></video>
+  <div id="liveWatermarkBox"></div>
+  <div class="cam-shutter-wrap">
+    <button type="button" class="shutter-btn" onclick="captureFromLiveVideo()" aria-label="拍照"></button>
   </div>
-  <div class="cam-bottom-bar"><button type="button" class="shutter-btn" onclick="captureFromLiveVideo()"></button></div>
 </div>
+
 <div id="settingsModal">
   <div class="modal-box">
     <h3>☁️ Google 雲端自動備份設定（選填）</h3>
@@ -135,12 +176,16 @@
   </div>
 </div>
 <canvas id="workCanvas" style="display:none;"></canvas>
+
 <script>
   var lastBlob = null, lastFileName = '', mediaStream = null;
+  var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
   function getTodayStr() {
     var d = new Date();
     return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0');
   }
+
   function initApp() {
     if (/Line\//i.test(navigator.userAgent)) document.getElementById('lineWarn').style.display = 'block';
     document.getElementById('fDate').value = getTodayStr();
@@ -150,6 +195,7 @@
     } catch (e) {}
     fetchGPS(false);
   }
+
   function clearField(id) {
     document.getElementById(id).value = '';
     try {
@@ -158,6 +204,7 @@
     } catch (e) {}
     if (id === 'fGps') document.getElementById('gpsStatusText').innerText = '已清空座標（本次不顯示地點列）';
   }
+
   function fetchGPS(showAlert) {
     var st = document.getElementById('gpsStatusText'), inp = document.getElementById('fGps');
     if (!navigator.geolocation) { st.innerText = '⚠️ 此瀏覽器不支援定位功能'; return; }
@@ -174,6 +221,7 @@
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   }
+
   function getFormData() {
     var dateVal = document.getElementById('fDate').value.trim() || getTodayStr();
     var contentVal = document.getElementById('fContent').value.trim();
@@ -187,98 +235,223 @@
     if (inspectorVal) lines.push('檢查人：' + inspectorVal);
     return { dateVal: dateVal, contentVal: contentVal, gpsVal: gpsVal, locationVal: locationVal, inspectorVal: inspectorVal, lines: lines };
   }
+
+  // 依滿版螢幕的短邊（與實際輸出照片完全相同的 3.2% 比例）即時調整預覽框大小
+  function syncLiveWatermarkScale() {
+    var overlay = document.getElementById('liveCameraOverlay');
+    if (overlay.style.display === 'none') return;
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    var shortSide = Math.min(vw, vh);
+    var baseSize = Math.max(10, shortSide * 0.032);
+    var box = document.getElementById('liveWatermarkBox');
+    box.style.fontSize = baseSize.toFixed(1) + 'px';
+    box.style.padding = (baseSize * 0.55).toFixed(1) + 'px ' + (baseSize * 0.65).toFixed(1) + 'px';
+    box.style.borderWidth = Math.max(1.5, baseSize * 0.08).toFixed(1) + 'px';
+    box.style.minWidth = (baseSize * 10).toFixed(0) + 'px';
+  }
+  window.addEventListener('resize', syncLiveWatermarkScale);
+
   async function openLiveCamera() {
     var data = getFormData();
-    if (!data.gpsVal) { alert('💡 溫馨提醒：目前尚未抓到 GPS 座標，請確認手機「定位系統」已開啟，照片才會顯示地點座標喔！'); fetchGPS(false); }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { document.getElementById('cameraInput').click(); return; }
+    if (!data.gpsVal) {
+      alert('💡 溫馨提醒：目前尚未抓到 GPS 座標，請確認手機「定位系統」已開啟，照片才會顯示地點座標喔！');
+      fetchGPS(false);
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      document.getElementById('cameraInput').click();
+      return;
+    }
     var box = document.getElementById('liveWatermarkBox');
-    box.innerHTML = data.lines.map(function(l) { return l.replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }).join('<br>');
+    box.innerHTML = data.lines.map(function(l) {
+      return l.replace(/[&<>"']/g, function(m) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; });
+    }).join('<br>');
+
     try {
-      mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
       var v = document.getElementById('liveVideo');
-      v.srcObject = mediaStream; await v.play();
-      document.getElementById('liveCameraOverlay').style.display = 'flex';
+      v.srcObject = mediaStream;
+      await v.play();
+      document.getElementById('liveCameraOverlay').style.display = 'block';
+      syncLiveWatermarkScale();
     } catch (e) {
       alert('無法直接開啟內嵌鏡頭，為您切換至手機原生相機拍照。');
       document.getElementById('cameraInput').click();
     }
   }
+
   function closeLiveCamera() {
     if (mediaStream) { mediaStream.getTracks().forEach(function(t) { t.stop(); }); mediaStream = null; }
     document.getElementById('liveCameraOverlay').style.display = 'none';
   }
+
+  // 擷取滿屏取景畫面（精準裁切為螢幕顯示比例，確保直式、橫式與預覽浮水印 100% 吻合）
   function captureFromLiveVideo() {
     var v = document.getElementById('liveVideo');
-    if (v && v.videoWidth) { drawPhoto(v, v.videoWidth, v.videoHeight, getFormData()); closeLiveCamera(); }
+    if (!v || !v.videoWidth) return;
+
+    var vw = v.videoWidth;
+    var vh = v.videoHeight;
+    var screenRatio = window.innerWidth / window.innerHeight;
+    var videoRatio = vw / vh;
+
+    var sx = 0, sy = 0, sw = vw, sh = vh;
+    if (videoRatio > screenRatio) {
+      sw = Math.round(vh * screenRatio);
+      sx = Math.round((vw - sw) / 2);
+    } else {
+      sh = Math.round(vw / screenRatio);
+      sy = Math.round((vh - sh) / 2);
+    }
+
+    drawPhoto(v, sx, sy, sw, sh, getFormData());
+    closeLiveCamera();
   }
+
   document.getElementById('cameraInput').addEventListener('change', function(e) {
     var f = e.target.files[0]; if (!f) return;
     var data = getFormData(), r = new FileReader();
-    r.onload = function(ev) { var img = new Image(); img.onload = function() { drawPhoto(img, img.naturalWidth, img.naturalHeight, data); }; img.src = ev.target.result; };
+    r.onload = function(ev) {
+      var img = new Image();
+      img.onload = function() { drawPhoto(img, 0, 0, img.naturalWidth, img.naturalHeight, data); };
+      img.src = ev.target.result;
+    };
     r.readAsDataURL(f); e.target.value = '';
   });
-  function drawPhoto(src, srcW, srcH, data) {
+
+  function drawPhoto(src, sx, sy, sw, sh, data) {
     var st = document.getElementById('statusText');
-    document.getElementById('resultSection').style.display = 'flex';
-    st.innerText = '⏳ 正在合成左下角文字框並下載...';
-    var canvas = document.getElementById('workCanvas'), ctx = canvas.getContext('2d'), MAX = 2560, w = srcW, h = srcH;
-    if (w > MAX || h > MAX) { if (w >= h) { h = Math.round(h * MAX / w); w = MAX; } else { w = Math.round(w * MAX / h); h = MAX; } }
-    canvas.width = w; canvas.height = h; ctx.drawImage(src, 0, 0, w, h);
+    var sec = document.getElementById('resultSection');
+    sec.style.display = 'flex';
+    st.innerText = '⏳ 正在合成左下角文字框...';
+
+    var canvas = document.getElementById('workCanvas'), ctx = canvas.getContext('2d'), MAX = 2560;
+    var w = sw, h = sh;
+    if (w > MAX || h > MAX) {
+      if (w >= h) { h = Math.round(h * MAX / w); w = MAX; }
+      else { w = Math.round(w * MAX / h); h = MAX; }
+    }
+    canvas.width = w; canvas.height = h;
+    ctx.drawImage(src, sx, sy, sw, sh, 0, 0, w, h);
+
+    // 與即時取景畫面完全相同的 3.2% 短邊比例公式
     var base = Math.max(24, Math.round(Math.min(w, h) * 0.032));
     ctx.font = 'bold ' + base + 'px "Microsoft JhengHei", "PingFang TC", sans-serif';
     var padX = Math.round(base * 0.65), padY = Math.round(base * 0.55), lh = Math.round(base * 1.42), maxW = Math.round(w * 0.78), wrapped = [];
+
     data.lines.forEach(function(line) {
       var cur = '';
       for (var i = 0; i < line.length; i++) {
-        if (ctx.measureText(cur + line[i]).width + padX * 2 > maxW && cur.length > 0) { wrapped.push(cur); cur = line[i]; } else { cur += line[i]; }
+        if (ctx.measureText(cur + line[i]).width + padX * 2 > maxW && cur.length > 0) {
+          wrapped.push(cur); cur = line[i];
+        } else {
+          cur += line[i];
+        }
       }
       wrapped.push(cur);
     });
-    var tMax = 0; wrapped.forEach(function(l) { var lw = ctx.measureText(l).width; if (lw > tMax) tMax = lw; });
+
+    var tMax = 0;
+    wrapped.forEach(function(l) { var lw = ctx.measureText(l).width; if (lw > tMax) tMax = lw; });
     var boxW = Math.max(Math.round(base * 10), Math.ceil(tMax + padX * 2));
     var boxH = Math.ceil(wrapped.length * lh + padY * 2 - (lh - base) * 0.4);
     var margin = Math.round(Math.min(w, h) * 0.025), boxX = margin, boxY = h - margin - boxH;
+
     ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fillRect(boxX, boxY, boxW, boxH);
     ctx.lineWidth = Math.max(2, Math.round(base * 0.08)); ctx.strokeStyle = '#0f172a'; ctx.strokeRect(boxX, boxY, boxW, boxH);
     ctx.fillStyle = '#0f172a'; ctx.textBaseline = 'top';
     wrapped.forEach(function(l, i) { ctx.fillText(l, boxX + padX, boxY + padY + i * lh); });
+
     lastFileName = data.dateVal.replace(/\//g, '') + (data.contentVal ? '_' + data.contentVal.slice(0, 12).replace(/[\\/:*?"<>|]/g, '') : '') + '_' + new Date().toTimeString().slice(0, 8).replace(/:/g, '') + '.jpg';
+
     canvas.toBlob(async function(blob) {
-      lastBlob = blob; var url = URL.createObjectURL(blob); document.getElementById('previewImg').src = url;
-      triggerDownload(url, lastFileName);
+      lastBlob = blob;
+      var url = URL.createObjectURL(blob);
+      document.getElementById('previewImg').src = url;
+
+      // 僅在非 iOS 裝置（如 Android / 電腦）自動靜默下載；iPhone 避免強制跳轉到「在預覽中打開」白畫面
+      if (!isIOS) {
+        triggerDirectDownload(url, lastFileName);
+      }
+
       var gas = ''; try { gas = (localStorage.getItem('wm_gas_url') || '').trim(); } catch (e) {}
       if (gas) {
-        st.innerText = '✅ 已自動下載！☁️ 背景同步雲端中...';
+        st.innerText = isIOS
+          ? '✅ 照片已就緒！點下方「⬇️ 儲存至手機相簿」即可存入（☁️ 雲端同步中...）'
+          : '✅ 已自動下載至相簿！☁️ 雲端同步中...';
         var ok = await uploadCloud(blob, lastFileName, data, gas);
-        st.innerText = ok ? '✅ 已下載至手機，且已歸檔至 Google 雲端！' : '✅ 已下載（⚠️ 雲端同步失敗）';
+        st.innerText = isIOS
+          ? (ok ? '✅ 已自動歸檔雲端！點下方「⬇️ 儲存至手機相簿」存入本機' : '✅ 照片已就緒（⚠️ 雲端失敗），點下方儲存相簿')
+          : (ok ? '✅ 已自動下載至相簿，且已歸檔至 Google 雲端！' : '✅ 已自動下載至相簿（⚠️ 雲端同步失敗）');
       } else {
-        st.innerText = '✅ 已自動下載！（iPhone 若要存入「照片」相簿，請點下方「傳送至群組」→ 儲存影像）';
+        st.innerText = isIOS
+          ? '✅ 照片已合成！請直接點下方綠色「⬇️ 儲存至手機相簿」（或長按照片儲存）'
+          : '✅ 已自動下載至手機相簿！';
       }
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 'image/jpeg', 0.92);
   }
-  function triggerDownload(u, n) { var a = document.createElement('a'); a.href = u; a.download = n; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
-  function manualDownload() { if (lastBlob) triggerDownload(URL.createObjectURL(lastBlob), lastFileName); }
+
+  function triggerDirectDownload(u, n) {
+    var a = document.createElement('a'); a.href = u; a.download = n;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+
+  // 一鍵直接儲存至相簿（不跳出 Safari 檔案預覽白頁面）
+  async function saveToAlbum() {
+    if (!lastBlob) return;
+    if (isIOS) {
+      var f = new File([lastBlob], lastFileName, { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        try {
+          await navigator.share({ files: [f] });
+          return;
+        } catch (e) {}
+      }
+      alert('請直接用手指「長按」下方照片，點選「儲存到『照片』」即可存入相簿！');
+    } else {
+      triggerDirectDownload(URL.createObjectURL(lastBlob), lastFileName);
+    }
+  }
+
   async function shareToGroup() {
     if (!lastBlob) return;
     var f = new File([lastBlob], lastFileName, { type: 'image/jpeg' });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: lastFileName }); } catch (e) {} }
-    else alert('請長按上方照片儲存後轉傳群組。');
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f], title: lastFileName }); } catch (e) {}
+    } else {
+      alert('請長按上方照片儲存後轉傳群組。');
+    }
   }
+
   function uploadCloud(blob, filename, meta, gas) {
     return new Promise(function(res) {
       var r = new FileReader();
       r.onloadend = async function() {
         try {
-          await fetch(gas, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ filename: filename, mimeType: 'image/jpeg', base64: r.result.split(',')[1], date: meta.dateVal, content: meta.contentVal, gps: meta.gpsVal, location: meta.locationVal, inspector: meta.inspectorVal }) });
+          await fetch(gas, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              filename: filename, mimeType: 'image/jpeg', base64: r.result.split(',')[1],
+              date: meta.dateVal, content: meta.contentVal, gps: meta.gpsVal,
+              location: meta.locationVal, inspector: meta.inspectorVal
+            })
+          });
           res(true);
         } catch (e) { res(false); }
       };
       r.readAsDataURL(blob);
     });
   }
+
   function openSettings() { try { document.getElementById('gasUrlInput').value = localStorage.getItem('wm_gas_url') || ''; } catch (e) {} document.getElementById('settingsModal').style.display = 'flex'; }
   function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
   function saveSettings() { var v = document.getElementById('gasUrlInput').value.trim(); try { localStorage.setItem('wm_gas_url', v); } catch (e) {} closeSettings(); alert(v ? '已儲存雲端網址！' : '已清除設定'); }
+
   initApp();
 </script>
 </body>
