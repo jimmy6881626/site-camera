@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="工程水印相機">
   <meta name="theme-color" content="#1e293b">
-  <title>工程現場水印相機 v4.1</title>
+  <title>工程現場水印相機 v4.2</title>
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%231e293b'/%3E%3Crect x='30' y='52' width='120' height='84' rx='14' fill='%2338bdf8'/%3E%3Ccircle cx='90' cy='94' r='24' fill='%230f172a'/%3E%3Ccircle cx='90' cy='94' r='12' fill='%23e0f2fe'/%3E%3Crect x='66' y='38' width='48' height='16' rx='6' fill='%2338bdf8'/%3E%3C/svg%3E">
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif; }
@@ -17,7 +17,7 @@
     .ver-tag { font-size: 11px; background: #0284c7; color: #fff; padding: 2px 6px; border-radius: 6px; margin-left: 4px; vertical-align: middle; }
     .btn-icon { background: #334155; color: #e2e8f0; border: none; border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
     main { flex: 1; padding: 14px 16px 32px; max-width: 540px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-    .line-warn { display: none; background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fecaca; border-radius: 12px; padding: 11px 14px; font-size: 13px; line-height: 1.5; }
+    .err-banner { display: none; background: rgba(239, 68, 68, 0.25); border: 1px solid #ef4444; color: #fecaca; border-radius: 12px; padding: 11px 14px; font-size: 13px; line-height: 1.5; }
     .gps-notice { background: rgba(245, 158, 11, 0.16); border: 1px solid #f59e0b; color: #fde68a; border-radius: 12px; padding: 11px 14px; font-size: 13px; line-height: 1.5; display: flex; gap: 8px; }
     .card { background: #1e293b; border-radius: 14px; padding: 15px; border: 1px solid #334155; }
     .field { margin-bottom: 11px; }
@@ -35,7 +35,6 @@
     .fallback-link { font-size: 13px; color: #94a3b8; text-decoration: underline; cursor: pointer; }
     #cameraInput { display: none; }
 
-    /* 全螢幕相機取景層（內部取景框嚴格鎖定手機原生 4:3 / 3:4 比例） */
     #liveCameraOverlay {
       display: none; position: fixed; inset: 0; width: 100vw; height: 100dvh;
       background: #000; z-index: 100; overflow: hidden;
@@ -45,10 +44,7 @@
       position: relative; background: #000; overflow: hidden;
       box-shadow: 0 0 0 1px rgba(255,255,255,0.25);
     }
-    #liveVideo {
-      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    }
-    /* 左下角即時浮水印：依 4:3 / 3:4 取景框短邊 1:1 精算 */
+    #liveVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     #liveWatermarkBox {
       position: absolute; left: 2.5%; bottom: 2.5%; max-width: 78%;
       background: rgba(255, 255, 255, 0.92); color: #0f172a;
@@ -84,7 +80,6 @@
     }
     .shutter-btn:active { transform: scale(0.92); background: #bae6fd; }
 
-    /* 成果預覽與直接下載區 */
     #resultSection { display: none; flex-direction: column; gap: 12px; }
     .preview-wrap { background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #475569; }
     .preview-wrap img { width: 100%; display: block; }
@@ -101,11 +96,12 @@
 </head>
 <body>
 <header>
-  <h1>📷 工程現場水印相機 <span class="ver-tag">v4.1</span></h1>
+  <h1>📷 工程現場水印相機 <span class="ver-tag">v4.2</span></h1>
   <button class="btn-icon" onclick="openSettings()">⚙️ 雲端設定</button>
 </header>
 <main>
-  <div class="line-warn" id="lineWarn">🚫 偵測到 LINE 內建瀏覽器，請點右下角分享鈕改用「Safari 或 Chrome」開啟。</div>
+  <div class="err-banner" id="lineWarn">🚫 偵測到 LINE 內建瀏覽器，請點右下角分享鈕改用「Safari 或 Chrome」開啟。</div>
+  <div class="err-banner" id="scriptWarn"></div>
   <div class="gps-notice">
     <span>💡</span>
     <div><strong>友善叮嚀：</strong>請先確認手機的<strong>「定位服務（GPS）」</strong>已開啟並允許瀏覽器存取位置，系統才會自動抓取並顯示目前座標喔！</div>
@@ -114,6 +110,12 @@
     <div class="field">
       <div class="label-row"><label for="fDate">日期</label><span class="hint">自動抓取當日（西元 年/月/日）</span></div>
       <input type="text" id="fDate" placeholder="YYYY/MM/DD">
+      <script>
+        (function() {
+          var d = new Date();
+          document.getElementById('fDate').value = d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0');
+        })();
+      </script>
     </div>
     <div class="field">
       <div class="label-row"><label for="fContent">內容</label><button type="button" class="clear-link" onclick="clearField('fContent')">清空</button></div>
@@ -154,7 +156,6 @@
   </div>
 </main>
 
-<!-- 全螢幕相機取景層（內部 viewfinderBox 鎖定 4:3 / 3:4 標準比例） -->
 <div id="liveCameraOverlay">
   <div class="cam-top-bar">
     <span>🎯 標準 4:3 取景：浮水印與成果完全一致</span>
@@ -183,6 +184,11 @@
 <canvas id="workCanvas" style="display:none;"></canvas>
 
 <script>
+  window.onerror = function(msg) {
+    var b = document.getElementById('scriptWarn');
+    if (b) { b.style.display = 'block'; b.innerText = '⚠️ 程式載入不完整（' + msg + '），請確認 GitHub 檔案最底部包含 </html>'; }
+  };
+
   var lastBlob = null, lastFileName = '', mediaStream = null;
   var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
@@ -193,7 +199,7 @@
 
   function initApp() {
     if (/Line\//i.test(navigator.userAgent)) document.getElementById('lineWarn').style.display = 'block';
-    document.getElementById('fDate').value = getTodayStr();
+    if (!document.getElementById('fDate').value) document.getElementById('fDate').value = getTodayStr();
     try {
       if (localStorage.getItem('wm_location')) document.getElementById('fLocation').value = localStorage.getItem('wm_location');
       if (localStorage.getItem('wm_inspector')) document.getElementById('fInspector').value = localStorage.getItem('wm_inspector');
@@ -210,20 +216,39 @@
     if (id === 'fGps') document.getElementById('gpsStatusText').innerText = '已清空座標（本次不顯示地點列）';
   }
 
+  // 雙模定位：先嘗試高精準度 GPS（6秒），若室內逾時自動切換 Wi-Fi/基地台定位
   function fetchGPS(showAlert) {
     var st = document.getElementById('gpsStatusText'), inp = document.getElementById('fGps');
     if (!navigator.geolocation) { st.innerText = '⚠️ 此瀏覽器不支援定位功能'; return; }
     st.style.color = '#38bdf8'; st.innerText = '⏳ 正在抓取目前 GPS 座標...';
+
+    function onSuccess(pos, modeText) {
+      inp.value = pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6);
+      st.style.color = '#10b981';
+      st.innerText = '✅ 已取得座標（' + modeText + '，誤差約 ' + Math.round(pos.coords.accuracy) + ' 公尺）';
+    }
+
     navigator.geolocation.getCurrentPosition(
-      function(pos) {
-        inp.value = pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6);
-        st.style.color = '#10b981'; st.innerText = '✅ 已取得座標（誤差約 ' + Math.round(pos.coords.accuracy) + ' 公尺）';
+      function(pos) { onSuccess(pos, 'GPS精準定位'); },
+      function(err) {
+        if (err.code === 1) {
+          st.style.color = '#fbbf24';
+          st.innerText = '⚠️ 定位權限被拒絕：請至手機設定開啟定位並允許瀏覽器存取位置';
+          if (showAlert) alert('定位權限被拒絕！請確認手機「定位服務」已開啟，並允許 Safari/Chrome 存取位置。');
+          return;
+        }
+        st.innerText = '⏳ 衛星訊號較弱，切換網路輔助定位中...';
+        navigator.geolocation.getCurrentPosition(
+          function(pos2) { onSuccess(pos2, '網路輔助定位'); },
+          function() {
+            st.style.color = '#fbbf24';
+            st.innerText = '⚠️ 無法取得座標：請確認手機「定位(GPS)」已開啟或移至窗邊再按重新定位';
+            if (showAlert) alert('目前無法取得座標，請確認手機「定位服務」已開啟，或移至室外再按「重新定位」。');
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+        );
       },
-      function() {
-        st.style.color = '#fbbf24'; st.innerText = '⚠️ 尚未取得座標：請確認手機「定位(GPS)」已開啟並允許權限';
-        if (showAlert) alert('無法取得定位座標！請確認手機「定位服務」已開啟，並允許 Safari/Chrome 存取位置。');
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 10000 }
     );
   }
 
@@ -241,12 +266,10 @@
     return { dateVal: dateVal, contentVal: contentVal, gpsVal: gpsVal, locationVal: locationVal, inspectorVal: inspectorVal, lines: lines };
   }
 
-  // 取得與手機原生相機完全相同的比例（橫式 4:3，直式 3:4）
   function getStandardCameraRatio() {
     return (window.innerWidth >= window.innerHeight) ? (4 / 3) : (3 / 4);
   }
 
-  // 讓取景框與內部浮水印 100% 鎖定標準 4:3 / 3:4 比例
   function syncLiveViewfinder() {
     var overlay = document.getElementById('liveCameraOverlay');
     if (overlay.style.display === 'none') return;
@@ -290,7 +313,7 @@
     }
     var box = document.getElementById('liveWatermarkBox');
     box.innerHTML = data.lines.map(function(l) {
-      return l.replace(/[&<>"']/g, function(m) { return {'&':'&','<':'<','>':'>','"':'"',"'":'''}[m]; });
+      return l.replace(/[&<>"']/g, function(m) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; });
     }).join('<br>');
 
     try {
@@ -319,7 +342,6 @@
     document.getElementById('liveCameraOverlay').style.display = 'none';
   }
 
-  // 嚴格依標準 4:3（橫式）或 3:4（直式）擷取畫面，與手機原生相機比例完全一致
   function captureFromLiveVideo() {
     var v = document.getElementById('liveVideo');
     if (!v || !v.videoWidth) return;
