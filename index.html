@@ -8,7 +8,6 @@
   <meta name="apple-mobile-web-app-title" content="工程水印相機">
   <meta name="theme-color" content="#1e293b">
   <title>工程現場水印相機</title>
-  <!-- 內嵌簡易 SVG 圖示，加入主畫面時顯示專屬 APP Icon -->
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%231e293b'/%3E%3Crect x='30' y='52' width='120' height='84' rx='14' fill='%2338bdf8'/%3E%3Ccircle cx='90' cy='94' r='24' fill='%230f172a'/%3E%3Ccircle cx='90' cy='94' r='12' fill='%23e0f2fe'/%3E%3Crect x='66' y='38' width='48' height='16' rx='6' fill='%2338bdf8'/%3E%3C/svg%3E">
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif; }
@@ -21,22 +20,33 @@
     .btn-icon {
       background: #334155; color: #e2e8f0; border: none; border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer;
     }
-    main { flex: 1; padding: 16px; max-width: 540px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    .card { background: #1e293b; border-radius: 14px; padding: 16px; border: 1px solid #334155; }
-    .field { margin-bottom: 12px; }
+    main { flex: 1; padding: 14px 16px 28px; max-width: 540px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+    /* 友善定位叮嚀橫幅 */
+    .gps-notice {
+      background: rgba(245, 158, 11, 0.16); border: 1px solid #f59e0b; color: #fde68a;
+      border-radius: 12px; padding: 11px 14px; font-size: 13px; line-height: 1.5;
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    .gps-notice strong { color: #fbbf24; }
+
+    .card { background: #1e293b; border-radius: 14px; padding: 15px; border: 1px solid #334155; }
+    .field { margin-bottom: 11px; }
     .field:last-child { margin-bottom: 0; }
-    .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
     label { font-size: 14px; font-weight: 600; color: #cbd5e1; }
     .hint { font-size: 11px; color: #94a3b8; }
+    .action-links { display: flex; gap: 10px; align-items: center; }
     .clear-link { font-size: 12px; color: #38bdf8; background: none; border: none; padding: 0; cursor: pointer; }
     input[type="text"], textarea {
       width: 100%; background: #0f172a; border: 1px solid #475569; border-radius: 10px;
-      color: #fff; padding: 11px 12px; font-size: 16px; outline: none;
+      color: #fff; padding: 10px 12px; font-size: 16px; outline: none;
     }
     input[type="text"]:focus, textarea:focus { border-color: #38bdf8; }
-    textarea { resize: vertical; min-height: 64px; }
+    textarea { resize: vertical; min-height: 58px; }
+    .gps-status { font-size: 12px; color: #38bdf8; margin-top: 4px; }
 
-    /* 開啟相機主按鈕 */
+    /* 開啟即時相機主按鈕 */
     .cam-btn {
       display: flex; align-items: center; justify-content: center; gap: 10px;
       width: 100%; background: linear-gradient(135deg, #0284c7, #2563eb);
@@ -44,9 +54,54 @@
       font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
     }
     .cam-btn:active { transform: scale(0.98); }
+    .fallback-wrap { text-align: center; }
+    .fallback-link { font-size: 13px; color: #94a3b8; text-decoration: underline; cursor: pointer; }
     #cameraInput { display: none; }
 
-    /* 預覽與動作區 */
+    /* 全螢幕即時相機＋內嵌浮水印取景器 */
+    #liveCameraOverlay {
+      display: none; position: fixed; inset: 0; background: #000; z-index: 100;
+      flex-direction: column; justify-content: space-between;
+    }
+    .cam-top-bar {
+      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+      background: rgba(15, 23, 42, 0.85); color: #fff; z-index: 2;
+    }
+    .cam-top-bar span { font-size: 13px; color: #38bdf8; }
+    .btn-close-cam {
+      background: #ef4444; color: #fff; border: none; border-radius: 8px; padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .viewfinder-stage {
+      flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 8px;
+    }
+    /* 讓預覽框比例與實際相機畫面一致，確保浮水印位置 100% 精準對齊 */
+    .video-box {
+      position: relative; max-width: 100%; max-height: 100%; display: inline-flex;
+      border: 1px solid #334155; background: #000;
+    }
+    #liveVideo {
+      display: block; max-width: 100%; max-height: calc(100vh - 150px); width: auto; height: auto;
+    }
+    /* 內嵌在相機畫面左下角的即時文字框 */
+    #liveWatermarkBox {
+      position: absolute; left: 2.5%; bottom: 2.5%; max-width: 78%;
+      background: rgba(255, 255, 255, 0.92); color: #0f172a;
+      border: 2px solid #0f172a; padding: 6px 10px;
+      font-size: 13px; font-weight: 700; line-height: 1.4;
+      pointer-events: none; word-break: break-all;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+    .cam-bottom-bar {
+      padding: 14px 16px 24px; background: rgba(15, 23, 42, 0.9);
+      display: flex; justify-content: center; align-items: center; gap: 20px; z-index: 2;
+    }
+    .shutter-btn {
+      width: 72px; height: 72px; border-radius: 50%; background: #fff;
+      border: 5px solid #38bdf8; cursor: pointer; box-shadow: 0 0 16px rgba(56, 189, 248, 0.6);
+    }
+    .shutter-btn:active { transform: scale(0.92); background: #e0f2fe; }
+
+    /* 成果預覽與動作區 */
     #resultSection { display: none; flex-direction: column; gap: 12px; }
     .preview-wrap { background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #475569; }
     .preview-wrap img { width: 100%; display: block; }
@@ -57,7 +112,7 @@
       display: flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn-dl { background: #10b981; color: #fff; }
-    .btn-share { background: #06c755; color: #fff; } /* LINE 綠 */
+    .btn-share { background: #06c755; color: #fff; }
 
     /* 設定彈窗 */
     #settingsModal {
@@ -78,6 +133,14 @@
 </header>
 
 <main>
+  <!-- 友善定位叮嚀 -->
+  <div class="gps-notice" id="gpsNotice">
+    <span>💡</span>
+    <div>
+      <strong>友善叮嚀：</strong>請先確認手機的<strong>「定位服務（GPS）」</strong>已開啟並允許瀏覽器存取位置，系統才會自動抓取並顯示目前座標喔！
+    </div>
+  </div>
+
   <!-- 文字框輸入區 -->
   <div class="card">
     <div class="field">
@@ -98,7 +161,19 @@
 
     <div class="field">
       <div class="label-row">
-        <label for="fLocation">位置</label>
+        <label for="fGps">地點（GPS 座標）</label>
+        <div class="action-links">
+          <button type="button" class="clear-link" onclick="fetchGPS(true)">🔄 重新定位</button>
+          <button type="button" class="clear-link" onclick="clearField('fGps')">清空</button>
+        </div>
+      </div>
+      <input type="text" id="fGps" placeholder="自動抓取座標中（未填入則不顯示）">
+      <div class="gps-status" id="gpsStatusText">⏳ 正在請求手機 GPS 定位權限...</div>
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label for="fLocation">位置（樁號 / 區段）</label>
         <button type="button" class="clear-link" onclick="clearField('fLocation')">清空</button>
       </div>
       <input type="text" id="fLocation" placeholder="手動輸入（未填入則成果不顯示此列）">
@@ -113,11 +188,16 @@
     </div>
   </div>
 
-  <!-- 開啟相機鍵 -->
-  <label class="cam-btn" for="cameraInput">
-    <span>📸 開啟相機拍照</span>
-  </label>
-  <input type="file" id="cameraInput" accept="image/*" capture="environment">
+  <!-- 開啟即時內嵌浮水印相機鍵 -->
+  <button type="button" class="cam-btn" onclick="openLiveCamera()">
+    <span>📸 開啟即時相機（畫面內嵌浮水印）</span>
+  </button>
+
+  <!-- 備援：原生相機入口 -->
+  <div class="fallback-wrap">
+    <label class="fallback-link" for="cameraInput">若瀏覽器阻擋鏡頭，點此改用手機原生相機拍照</label>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment">
+  </div>
 
   <!-- 成果預覽與輸出區 -->
   <div class="card" id="resultSection">
@@ -131,6 +211,23 @@
     </div>
   </div>
 </main>
+
+<!-- 全螢幕即時相機＋內嵌浮水印預覽層 -->
+<div id="liveCameraOverlay">
+  <div class="cam-top-bar">
+    <span>🎯 請對準目標並確認左下角浮水印位置</span>
+    <button type="button" class="btn-close-cam" onclick="closeLiveCamera()">✕ 關閉</button>
+  </div>
+  <div class="viewfinder-stage">
+    <div class="video-box">
+      <video id="liveVideo" autoplay playsinline muted></video>
+      <div id="liveWatermarkBox"></div>
+    </div>
+  </div>
+  <div class="cam-bottom-bar">
+    <button type="button" class="shutter-btn" onclick="captureFromLiveVideo()" aria-label="拍照"></button>
+  </div>
+</div>
 
 <!-- 雲端 GAS 設定視窗 -->
 <div id="settingsModal">
@@ -150,8 +247,9 @@
 <script>
   let lastBlob = null;
   let lastFileName = '';
+  let mediaStream = null;
 
-  // 1. 初始化：抓取當日西元 年/月/日 並載入記憶欄位
+  // 1. 初始化：抓取當日西元 年/月/日、載入記憶欄位、啟動 GPS
   function getTodayStr() {
     const now = new Date();
     const y = now.getFullYear();
@@ -162,62 +260,169 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('fDate').value = getTodayStr();
-    // 記憶常用欄位（位置、檢查人），方便連續拍照；若上次清空則維持空白
     if (localStorage.getItem('wm_location')) {
       document.getElementById('fLocation').value = localStorage.getItem('wm_location');
     }
     if (localStorage.getItem('wm_inspector')) {
       document.getElementById('fInspector').value = localStorage.getItem('wm_inspector');
     }
+    // 開啟網頁即自動嘗試抓取 GPS 座標
+    fetchGPS(false);
   });
 
   function clearField(id) {
     document.getElementById(id).value = '';
     if (id === 'fLocation') localStorage.removeItem('wm_location');
     if (id === 'fInspector') localStorage.removeItem('wm_inspector');
+    if (id === 'fGps') {
+      document.getElementById('gpsStatusText').innerText = '已清空座標（本次拍照不顯示地點列）';
+    }
   }
 
-  // 2. 拍照後處理與左下角文字框繪製
+  // 2. 擷取手機 GPS 座標
+  function fetchGPS(showAlertOnFail) {
+    const statusEl = document.getElementById('gpsStatusText');
+    const gpsInput = document.getElementById('fGps');
+
+    if (!navigator.geolocation) {
+      statusEl.innerText = '⚠️ 此瀏覽器不支援定位功能';
+      return;
+    }
+
+    statusEl.style.color = '#38bdf8';
+    statusEl.innerText = '⏳ 正在抓取目前 GPS 座標...';
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lon = pos.coords.longitude.toFixed(6);
+        const acc = Math.round(pos.coords.accuracy);
+        gpsInput.value = `${lat}, ${lon}`;
+        statusEl.style.color = '#10b981';
+        statusEl.innerText = `✅ 已取得定位座標（誤差約 ${acc} 公尺）`;
+      },
+      (err) => {
+        statusEl.style.color = '#fbbf24';
+        statusEl.innerText = '⚠️ 尚未取得座標：請確認手機「定位(GPS)」已開啟並允許權限';
+        if (showAlertOnFail) {
+          alert('無法取得定位座標！\n請確認手機的「定位服務（GPS）」已開啟，並在瀏覽器權限中允許存取位置後再按重新定位。');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  }
+
+  // 取得目前所有欄位與要顯示的文字行
+  function getFormValuesAndLines() {
+    const dateVal = document.getElementById('fDate').value.trim() || getTodayStr();
+    const contentVal = document.getElementById('fContent').value.trim();
+    const gpsVal = document.getElementById('fGps').value.trim();
+    const locationVal = document.getElementById('fLocation').value.trim();
+    const inspectorVal = document.getElementById('fInspector').value.trim();
+
+    localStorage.setItem('wm_location', locationVal);
+    localStorage.setItem('wm_inspector', inspectorVal);
+
+    const lines = [];
+    lines.push(`日期：${dateVal}`);
+    lines.push(contentVal ? `內容：${contentVal}` : `內容：`);
+    if (gpsVal) lines.push(`地點：${gpsVal}`);
+    if (locationVal) lines.push(`位置：${locationVal}`);
+    if (inspectorVal) lines.push(`檢查人：${inspectorVal}`);
+
+    return { dateVal, contentVal, gpsVal, locationVal, inspectorVal, lines };
+  }
+
+  // 3A. 開啟即時內嵌浮水印相機（WebRTC getUserMedia）
+  async function openLiveCamera() {
+    const data = getFormValuesAndLines();
+
+    // 若開啟相機時還沒有座標，給予親切提醒並再背景嘗試抓取一次
+    if (!data.gpsVal) {
+      alert('💡 溫馨提醒：\n目前尚未抓到 GPS 座標，請確認手機「定位系統」已開啟，照片才會顯示地點座標喔！');
+      fetchGPS(false);
+    }
+
+    // 更新取景畫面左下角的即時文字框內容
+    updateLiveOverlayText(data.lines);
+
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        },
+        audio: false
+      });
+      const video = document.getElementById('liveVideo');
+      video.srcObject = mediaStream;
+      await video.play();
+      document.getElementById('liveCameraOverlay').style.display = 'flex';
+    } catch (err) {
+      alert('無法直接開啟內嵌相機（可能未允許相機權限或受瀏覽器限制），將為您切換為手機原生相機拍照。');
+      document.getElementById('cameraInput').click();
+    }
+  }
+
+  function updateLiveOverlayText(lines) {
+    const box = document.getElementById('liveWatermarkBox');
+    box.innerHTML = lines.map(l => escapeHtml(l)).join('<br>');
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
+  }
+
+  function closeLiveCamera() {
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null;
+    }
+    document.getElementById('liveCameraOverlay').style.display = 'none';
+  }
+
+  // 從即時相機畫面擷取照片並壓印浮水印
+  function captureFromLiveVideo() {
+    const video = document.getElementById('liveVideo');
+    if (!video || !video.videoWidth) return;
+
+    const data = getFormValuesAndLines();
+    drawWatermarkedSource(video, video.videoWidth, video.videoHeight, data);
+    closeLiveCamera();
+  }
+
+  // 3B. 備援：手機原生相機拍照後處理
   document.getElementById('cameraInput').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file) return;
 
-    const dateVal = document.getElementById('fDate').value.trim() || getTodayStr();
-    const contentVal = document.getElementById('fContent').value.trim();
-    const locationVal = document.getElementById('fLocation').value.trim();
-    const inspectorVal = document.getElementById('fInspector').value.trim();
+    const data = getFormValuesAndLines();
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const img = new Image();
+      img.onload = function() {
+        drawWatermarkedSource(img, img.naturalWidth, img.naturalHeight, data);
+      };
+      img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  });
 
-    // 儲存記憶欄位
-    localStorage.setItem('wm_location', locationVal);
-    localStorage.setItem('wm_inspector', inspectorVal);
-
+  // 4. 繪製左下角白底黑框浮水印並自動下載
+  function drawWatermarkedSource(sourceEl, srcW, srcH, data) {
     const statusEl = document.getElementById('statusText');
     const resultSec = document.getElementById('resultSection');
     resultSec.style.display = 'flex';
     statusEl.innerText = '⏳ 正在合成左下角文字框並下載...';
 
-    const reader = new FileReader();
-    reader.onload = function(evt) {
-      const img = new Image();
-      img.onload = function() {
-        drawWatermarkedPhoto(img, { dateVal, contentVal, locationVal, inspectorVal });
-      };
-      img.src = evt.target.result;
-    };
-    reader.readAsDataURL(file);
-
-    // 清空 input 讓連續拍下一張也能正常觸發 change
-    e.target.value = '';
-  });
-
-  function drawWatermarkedPhoto(img, data) {
     const canvas = document.getElementById('workCanvas');
     const ctx = canvas.getContext('2d');
 
-    // 限制最大邊長 2560px，兼顧高畫質與手機記憶體穩定度
     const MAX_DIM = 2560;
-    let w = img.naturalWidth;
-    let h = img.naturalHeight;
+    let w = srcW;
+    let h = srcH;
     if (w > MAX_DIM || h > MAX_DIM) {
       if (w >= h) { h = Math.round(h * (MAX_DIM / w)); w = MAX_DIM; }
       else { w = Math.round(w * (MAX_DIM / h)); h = MAX_DIM; }
@@ -225,28 +430,17 @@
 
     canvas.width = w;
     canvas.height = h;
-    ctx.drawImage(img, 0, 0, w, h);
+    ctx.drawImage(sourceEl, 0, 0, w, h);
 
-    // 依規格組合要顯示的文字行
-    const rawLines = [];
-    rawLines.push(`日期：${data.dateVal}`);
-    // 內容：未填入則於成果留空白（保留標題）
-    rawLines.push(data.contentVal ? `內容：${data.contentVal}` : `內容：`);
-    // 位置：未填入則於成果不顯示
-    if (data.locationVal) rawLines.push(`位置：${data.locationVal}`);
-    // 檢查人：未填入則於成果不顯示
-    if (data.inspectorVal) rawLines.push(`檢查人：${data.inspectorVal}`);
-
-    // 依照片短邊計算字級，確保直拍、橫拍大小一致清晰
+    const rawLines = data.lines;
     const baseSize = Math.max(24, Math.round(Math.min(w, h) * 0.032));
     ctx.font = `bold ${baseSize}px "Microsoft JhengHei", "PingFang TC", sans-serif`;
 
     const padX = Math.round(baseSize * 0.65);
     const padY = Math.round(baseSize * 0.55);
     const lineHeight = Math.round(baseSize * 1.42);
-    const maxBoxWidth = Math.round(w * 0.78); // 文字框最寬不超過照片 78%
+    const maxBoxWidth = Math.round(w * 0.78);
 
-    // 自動換行處理（避免內容過長超出畫面）
     const wrappedLines = [];
     rawLines.forEach(line => {
       let current = '';
@@ -262,23 +456,19 @@
       wrappedLines.push(current);
     });
 
-    // 計算文字框實際寬高
     let textMaxW = 0;
     wrappedLines.forEach(l => {
       const lw = ctx.measureText(l).width;
       if (lw > textMaxW) textMaxW = lw;
     });
-    // 若內容留白，給予足夠的最小寬度讓白底框看起來端正
     const minBoxW = Math.round(baseSize * 10);
     const boxW = Math.max(minBoxW, Math.ceil(textMaxW + padX * 2));
     const boxH = Math.ceil(wrappedLines.length * lineHeight + padY * 2 - (lineHeight - baseSize) * 0.4);
 
-    // 左下角座標定位
     const margin = Math.round(Math.min(w, h) * 0.025);
     const boxX = margin;
     const boxY = h - margin - boxH;
 
-    // 繪製工程白底黑框文字牌
     ctx.save();
     ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
     ctx.fillRect(boxX, boxY, boxW, boxH);
@@ -287,7 +477,6 @@
     ctx.strokeStyle = '#0f172a';
     ctx.strokeRect(boxX, boxY, boxW, boxH);
 
-    // 繪製文字
     ctx.fillStyle = '#0f172a';
     ctx.textBaseline = 'top';
     wrappedLines.forEach((line, idx) => {
@@ -295,7 +484,6 @@
     });
     ctx.restore();
 
-    // 輸出 JPEG 並觸發自動下載 + 背景雲端上傳
     const safeDate = data.dateVal.replace(/\//g, '');
     const safeContent = data.contentVal ? '_' + data.contentVal.slice(0, 12).replace(/[\\/:*?"<>|]/g, '') : '';
     const timeTag = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
@@ -306,12 +494,9 @@
       const previewUrl = URL.createObjectURL(blob);
       document.getElementById('previewImg').src = previewUrl;
 
-      // 動作 1：自動下載至手機
       triggerDownload(previewUrl, lastFileName);
 
-      // 動作 2：若已設定 GAS 網址，背景自動上傳雲端
       const gasUrl = (localStorage.getItem('wm_gas_url') || '').trim();
-      const statusEl = document.getElementById('statusText');
       if (gasUrl) {
         statusEl.innerText = '✅ 已自動下載至手機！☁️ 正在背景同步至 Google 雲端...';
         const ok = await uploadToCloud(blob, lastFileName, data, gasUrl);
@@ -339,25 +524,18 @@
     triggerDownload(url, lastFileName);
   }
 
-  // 3. 喚起手機原生分享（一鍵傳 LINE 群組或存 iOS 相簿）
   async function shareToGroup() {
     if (!lastBlob) return;
     const file = new File([lastBlob], lastFileName, { type: 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({
-          files: [file],
-          title: lastFileName
-        });
-      } catch (err) {
-        // 使用者取消分享不顯示錯誤
-      }
+        await navigator.share({ files: [file], title: lastFileName });
+      } catch (err) {}
     } else {
       alert('此瀏覽器不支援直接喚起分享選單，請長按上方照片儲存後轉傳群組。');
     }
   }
 
-  // 4. 背景靜默上傳至 Google Apps Script
   function uploadToCloud(blob, filename, meta, gasUrl) {
     return new Promise((resolve) => {
       const reader = new FileReader();
@@ -374,6 +552,7 @@
               base64: base64Data,
               date: meta.dateVal,
               content: meta.contentVal,
+              gps: meta.gpsVal,
               location: meta.locationVal,
               inspector: meta.inspectorVal
             })
@@ -387,7 +566,6 @@
     });
   }
 
-  // 設定彈窗控制
   function openSettings() {
     document.getElementById('gasUrlInput').value = localStorage.getItem('wm_gas_url') || '';
     document.getElementById('settingsModal').style.display = 'flex';
