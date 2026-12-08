@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="工程水印相機">
   <meta name="theme-color" content="#1e293b">
-  <title>工程現場水印相機 v4.0</title>
+  <title>工程現場水印相機 v4.1</title>
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%231e293b'/%3E%3Crect x='30' y='52' width='120' height='84' rx='14' fill='%2338bdf8'/%3E%3Ccircle cx='90' cy='94' r='24' fill='%230f172a'/%3E%3Ccircle cx='90' cy='94' r='12' fill='%23e0f2fe'/%3E%3Crect x='66' y='38' width='48' height='16' rx='6' fill='%2338bdf8'/%3E%3C/svg%3E">
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif; }
@@ -35,15 +35,20 @@
     .fallback-link { font-size: 13px; color: #94a3b8; text-decoration: underline; cursor: pointer; }
     #cameraInput { display: none; }
 
-    /* 全螢幕滿版相機取景器（支援直式與橫式自動滿屏） */
+    /* 全螢幕相機取景層（內部取景框嚴格鎖定手機原生 4:3 / 3:4 比例） */
     #liveCameraOverlay {
       display: none; position: fixed; inset: 0; width: 100vw; height: 100dvh;
       background: #000; z-index: 100; overflow: hidden;
+      align-items: center; justify-content: center;
+    }
+    #viewfinderBox {
+      position: relative; background: #000; overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.25);
     }
     #liveVideo {
       position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
     }
-    /* 左下角即時浮水印：字級與內距由 JS 依滿屏尺寸 1:1 精算 */
+    /* 左下角即時浮水印：依 4:3 / 3:4 取景框短邊 1:1 精算 */
     #liveWatermarkBox {
       position: absolute; left: 2.5%; bottom: 2.5%; max-width: 78%;
       background: rgba(255, 255, 255, 0.92); color: #0f172a;
@@ -55,29 +60,27 @@
       position: absolute; top: 0; left: 0; right: 0;
       padding: max(12px, env(safe-area-inset-top)) 16px 10px;
       display: flex; justify-content: space-between; align-items: center;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent);
       color: #fff; font-size: 13px; z-index: 10; pointer-events: none;
     }
-    .cam-top-bar span { text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+    .cam-top-bar span { background: rgba(0,0,0,0.55); padding: 4px 10px; border-radius: 8px; }
     .btn-close-cam {
-      pointer-events: auto; background: rgba(239, 68, 68, 0.9); color: #fff;
+      pointer-events: auto; background: rgba(239, 68, 68, 0.92); color: #fff;
       border: none; border-radius: 8px; padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
     }
-    /* 直式時快門在下方置中；橫式時快門自動移到右側置中，完全不遮擋左下角浮水印 */
     .cam-shutter-wrap {
-      position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); left: 0; right: 0;
+      position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 0; right: 0;
       display: flex; justify-content: center; align-items: center; z-index: 10; pointer-events: none;
     }
     @media (orientation: landscape) {
       .cam-shutter-wrap {
-        top: 0; bottom: 0; left: auto; right: max(22px, env(safe-area-inset-right));
+        top: 0; bottom: 0; left: auto; right: max(18px, env(safe-area-inset-right));
         flex-direction: column;
       }
     }
     .shutter-btn {
-      pointer-events: auto; width: 72px; height: 72px; border-radius: 50%;
+      pointer-events: auto; width: 68px; height: 68px; border-radius: 50%;
       background: rgba(255, 255, 255, 0.95); border: 5px solid #38bdf8;
-      cursor: pointer; box-shadow: 0 0 18px rgba(0, 0, 0, 0.6);
+      cursor: pointer; box-shadow: 0 0 18px rgba(0, 0, 0, 0.7);
     }
     .shutter-btn:active { transform: scale(0.92); background: #bae6fd; }
 
@@ -98,7 +101,7 @@
 </head>
 <body>
 <header>
-  <h1>📷 工程現場水印相機 <span class="ver-tag">v4.0</span></h1>
+  <h1>📷 工程現場水印相機 <span class="ver-tag">v4.1</span></h1>
   <button class="btn-icon" onclick="openSettings()">⚙️ 雲端設定</button>
 </header>
 <main>
@@ -136,7 +139,7 @@
       <input type="text" id="fInspector" placeholder="手動輸入（未填入則成果不顯示此列）">
     </div>
   </div>
-  <button type="button" class="cam-btn" onclick="openLiveCamera()">📸 開啟全螢幕相機（即時對位浮水印）</button>
+  <button type="button" class="cam-btn" onclick="openLiveCamera()">📸 開啟相機（4:3 標準比例＋即時浮水印）</button>
   <div class="fallback-wrap">
     <label class="fallback-link" for="cameraInput">若即時鏡頭無法開啟，點此改用手機原生相機拍照</label>
     <input type="file" id="cameraInput" accept="image/*" capture="environment">
@@ -151,14 +154,16 @@
   </div>
 </main>
 
-<!-- 滿版全螢幕相機取景層 -->
+<!-- 全螢幕相機取景層（內部 viewfinderBox 鎖定 4:3 / 3:4 標準比例） -->
 <div id="liveCameraOverlay">
   <div class="cam-top-bar">
-    <span>🎯 滿屏取景：左下角為實際浮水印位置</span>
+    <span>🎯 標準 4:3 取景：浮水印與成果完全一致</span>
     <button type="button" class="btn-close-cam" onclick="closeLiveCamera()">✕ 關閉</button>
   </div>
-  <video id="liveVideo" autoplay playsinline muted></video>
-  <div id="liveWatermarkBox"></div>
+  <div id="viewfinderBox">
+    <video id="liveVideo" autoplay playsinline muted></video>
+    <div id="liveWatermarkBox"></div>
+  </div>
   <div class="cam-shutter-wrap">
     <button type="button" class="shutter-btn" onclick="captureFromLiveVideo()" aria-label="拍照"></button>
   </div>
@@ -236,21 +241,42 @@
     return { dateVal: dateVal, contentVal: contentVal, gpsVal: gpsVal, locationVal: locationVal, inspectorVal: inspectorVal, lines: lines };
   }
 
-  // 依滿版螢幕的短邊（與實際輸出照片完全相同的 3.2% 比例）即時調整預覽框大小
-  function syncLiveWatermarkScale() {
+  // 取得與手機原生相機完全相同的比例（橫式 4:3，直式 3:4）
+  function getStandardCameraRatio() {
+    return (window.innerWidth >= window.innerHeight) ? (4 / 3) : (3 / 4);
+  }
+
+  // 讓取景框與內部浮水印 100% 鎖定標準 4:3 / 3:4 比例
+  function syncLiveViewfinder() {
     var overlay = document.getElementById('liveCameraOverlay');
     if (overlay.style.display === 'none') return;
+
     var vw = window.innerWidth;
     var vh = window.innerHeight;
-    var shortSide = Math.min(vw, vh);
+    var targetRatio = getStandardCameraRatio();
+
+    var boxW, boxH;
+    if (vw / vh > targetRatio) {
+      boxH = vh;
+      boxW = Math.round(vh * targetRatio);
+    } else {
+      boxW = vw;
+      boxH = Math.round(vw / targetRatio);
+    }
+
+    var vfBox = document.getElementById('viewfinderBox');
+    vfBox.style.width = boxW + 'px';
+    vfBox.style.height = boxH + 'px';
+
+    var shortSide = Math.min(boxW, boxH);
     var baseSize = Math.max(10, shortSide * 0.032);
-    var box = document.getElementById('liveWatermarkBox');
-    box.style.fontSize = baseSize.toFixed(1) + 'px';
-    box.style.padding = (baseSize * 0.55).toFixed(1) + 'px ' + (baseSize * 0.65).toFixed(1) + 'px';
-    box.style.borderWidth = Math.max(1.5, baseSize * 0.08).toFixed(1) + 'px';
-    box.style.minWidth = (baseSize * 10).toFixed(0) + 'px';
+    var wmBox = document.getElementById('liveWatermarkBox');
+    wmBox.style.fontSize = baseSize.toFixed(1) + 'px';
+    wmBox.style.padding = (baseSize * 0.55).toFixed(1) + 'px ' + (baseSize * 0.65).toFixed(1) + 'px';
+    wmBox.style.borderWidth = Math.max(1.5, baseSize * 0.08).toFixed(1) + 'px';
+    wmBox.style.minWidth = (baseSize * 10).toFixed(0) + 'px';
   }
-  window.addEventListener('resize', syncLiveWatermarkScale);
+  window.addEventListener('resize', syncLiveViewfinder);
 
   async function openLiveCamera() {
     var data = getFormData();
@@ -264,19 +290,24 @@
     }
     var box = document.getElementById('liveWatermarkBox');
     box.innerHTML = data.lines.map(function(l) {
-      return l.replace(/[&<>"']/g, function(m) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; });
+      return l.replace(/[&<>"']/g, function(m) { return {'&':'&','<':'<','>':'>','"':'"',"'":'''}[m]; });
     }).join('<br>');
 
     try {
       mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        video: {
+          facingMode: { ideal: 'environment' },
+          aspectRatio: { ideal: 4 / 3 },
+          width: { ideal: 1600 },
+          height: { ideal: 1200 }
+        },
         audio: false
       });
       var v = document.getElementById('liveVideo');
       v.srcObject = mediaStream;
       await v.play();
-      document.getElementById('liveCameraOverlay').style.display = 'block';
-      syncLiveWatermarkScale();
+      document.getElementById('liveCameraOverlay').style.display = 'flex';
+      syncLiveViewfinder();
     } catch (e) {
       alert('無法直接開啟內嵌鏡頭，為您切換至手機原生相機拍照。');
       document.getElementById('cameraInput').click();
@@ -288,22 +319,22 @@
     document.getElementById('liveCameraOverlay').style.display = 'none';
   }
 
-  // 擷取滿屏取景畫面（精準裁切為螢幕顯示比例，確保直式、橫式與預覽浮水印 100% 吻合）
+  // 嚴格依標準 4:3（橫式）或 3:4（直式）擷取畫面，與手機原生相機比例完全一致
   function captureFromLiveVideo() {
     var v = document.getElementById('liveVideo');
     if (!v || !v.videoWidth) return;
 
     var vw = v.videoWidth;
     var vh = v.videoHeight;
-    var screenRatio = window.innerWidth / window.innerHeight;
+    var targetRatio = getStandardCameraRatio();
     var videoRatio = vw / vh;
 
     var sx = 0, sy = 0, sw = vw, sh = vh;
-    if (videoRatio > screenRatio) {
-      sw = Math.round(vh * screenRatio);
+    if (videoRatio > targetRatio) {
+      sw = Math.round(vh * targetRatio);
       sx = Math.round((vw - sw) / 2);
     } else {
-      sh = Math.round(vw / screenRatio);
+      sh = Math.round(vw / targetRatio);
       sy = Math.round((vh - sh) / 2);
     }
 
@@ -337,7 +368,6 @@
     canvas.width = w; canvas.height = h;
     ctx.drawImage(src, sx, sy, sw, sh, 0, 0, w, h);
 
-    // 與即時取景畫面完全相同的 3.2% 短邊比例公式
     var base = Math.max(24, Math.round(Math.min(w, h) * 0.032));
     ctx.font = 'bold ' + base + 'px "Microsoft JhengHei", "PingFang TC", sans-serif';
     var padX = Math.round(base * 0.65), padY = Math.round(base * 0.55), lh = Math.round(base * 1.42), maxW = Math.round(w * 0.78), wrapped = [];
@@ -372,7 +402,6 @@
       var url = URL.createObjectURL(blob);
       document.getElementById('previewImg').src = url;
 
-      // 僅在非 iOS 裝置（如 Android / 電腦）自動靜默下載；iPhone 避免強制跳轉到「在預覽中打開」白畫面
       if (!isIOS) {
         triggerDirectDownload(url, lastFileName);
       }
@@ -388,8 +417,8 @@
           : (ok ? '✅ 已自動下載至相簿，且已歸檔至 Google 雲端！' : '✅ 已自動下載至相簿（⚠️ 雲端同步失敗）');
       } else {
         st.innerText = isIOS
-          ? '✅ 照片已合成！請直接點下方綠色「⬇️ 儲存至手機相簿」（或長按照片儲存）'
-          : '✅ 已自動下載至手機相簿！';
+          ? '✅ 照片已合成（標準 4:3 比例）！點下方「⬇️ 儲存至手機相簿」即可存入'
+          : '✅ 已自動下載至手機相簿（標準 4:3 比例）！';
       }
       sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 'image/jpeg', 0.92);
@@ -400,7 +429,6 @@
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
   }
 
-  // 一鍵直接儲存至相簿（不跳出 Safari 檔案預覽白頁面）
   async function saveToAlbum() {
     if (!lastBlob) return;
     if (isIOS) {
